@@ -51,7 +51,11 @@
     <div class="workspace">
       <section class="card controls"><div class="section-title"><h2>路线设置</h2><span class="tag" id="source-tag">随机生成</span></div>
         <fieldset id="parameter-fields">
-          <label title="随机生成踩完所有打卡点的新路线；已有路线、历史记录、手绘沿用原来的轨迹">路线来源<select id="source"><option value="synth">随机生成</option><option value="library">已有路线</option><option value="history">历史记录</option><option value="draw">手绘路线</option></select></label>
+          <label title="随机生成经过所选打卡点的新路线；已有路线、历史记录、手绘以来源轨迹为基础">路线来源<select id="source"><option value="synth">随机生成</option><option value="library">已有路线</option><option value="history">历史记录</option><option value="draw">手绘路线</option></select></label>
+          <details id="point-picker" class="advanced point-picker" hidden>
+            <summary title="按当前账号和打卡区域选择计划经过的点，编号与地图一致。修改后需要重新生成预览。"><span data-icon="pin"></span><span>计划经过的打卡点</span><span class="tag point-picker-count" aria-live="polite"></span><span class="chevron">⌄</span></summary>
+            <div class="point-picker-content"><div class="point-picker-body"></div><p class="fine" id="point-plan-note"></p></div>
+          </details>
           <div id="source-options" hidden><label>选择路线<select id="source-id"></select></label><div class="row wrap"><button class="text-button" id="import-route">导入路线文件</button><button class="text-button" id="fetch-history" hidden>读取线上记录</button></div></div>
           <div class="draw-hint" id="draw-hint" hidden><span data-icon="pen"></span><div class="draw-info">在右侧地图点击绘制路线。<b id="draw-count">已绘制 0 个点</b><div class="draw-metrics"><div><small>草稿距离</small><strong id="draw-distance">0.000 公里</strong></div><div><small>按当前配速估时</small><strong id="draw-time">00:00</strong></div><div><small>距离草稿起点</small><strong id="draw-gap">0 米</strong></div></div><p id="draw-target-note" class="fine">至少添加两个点，地图内会实时累计距离。</p><div class="row wrap"><button class="text-button" id="draw-use-distance" disabled>按已绘距离填写目标</button><button class="text-button" id="resume-draw">继续绘制</button></div><small>草稿按点击顺序测距；最终生成可能吸附打卡点，以预览统计为准。</small></div></div>
           <label title="本次要跑的距离，需要落在当前任务的里程范围内">目标里程<div class="input-unit"><input id="km" type="number" min="0.01" step="0.1" value="2.0"><span>公里</span></div></label>

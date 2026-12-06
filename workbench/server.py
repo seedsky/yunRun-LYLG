@@ -97,6 +97,14 @@ class Application:
                 task_id=str(data.get('id',''))
                 if not any(str(t.get('id'))==task_id for t in rules.cached(self.store)['tasks']):raise ValueError('任务已失效，请重新获取。')
                 self.store.save_settings({'task_id':task_id});return rules.view(self.store)
+            if path=='/api/points/select':
+                from . import point_selection
+                space=rules.venue(self.store)
+                if space['source']=='unselected':
+                    raise ValueError('请先选择打卡区域。')
+                point_selection.save(self.store,rules.selected(self.store) or {},space['cards'],
+                                     data.get('revision'),data.get('ids'))
+                return rules.view(self.store)
             if path=='/api/rules/limits':
                 # 本地检查：按任务保存开关与改过的范围；只影响本地校验，不改服务器数据。
                 rules.save_limits(self.store,data.get('task_id'),bool(data.get('enabled',True)),data.get('values') or {})
@@ -157,24 +165,8 @@ class Application:
     def history(self,data,mode):
         self.network(mode)
         if not self.auth.authenticated:raise ValueError('请先登录。')
-        client=self.auth.client();limit=max(1,min(200,int(data.get('limit',20))))
-        # 下载的历史路线属于当前登录账号，文件名与路线记录都带上来源学号，换号后不会混。
-        account=str(self.store.settings().get('account_name') or self.store.credentials().get('username') or '')
-        terms=client.post_json('/run/listXnYearXqByStudentId','',raise_on_business_code=True).get('data') or []
-        total=0
-        for term in terms:
-            table=term.get('value')
-            response=client.post_json('/run/crsReocordInfoList',json.dumps({'tableName':table}),raise_on_business_code=True)
-            for month in (response.get('data') or {}).get('rank') or []:
-                for run in month.get('rankList') or []:
-                    detail=client.post_json('/run/crsReocordInfo',json.dumps({'id':run.get('id'),'tableName':table}),raise_on_business_code=True)
-                    from .routes import label
-                    start=str((detail.get('data') or {}).get('recordStartTime') or run.get('id'))
-                    name=label(' · '.join(part for part in ('历史',account,start) if part))
-                    # 规范化后再存盘，避免把详情中的个人资料写进路线库与备份。
-                    self.routes.import_route(detail,name,'history',account=account);total+=1
-                    if total>=limit:return {'count':total}
-        return {'count':total}
+        from .history_import import pull
+        return pull(self.store,self.auth,self.routes,data.get('limit',20))
 
 
 def make_handler(app):

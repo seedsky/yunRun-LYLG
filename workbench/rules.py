@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import math
 
 from .storage import ROOT, read_json
+from . import point_selection
 
 CHINA = timezone(timedelta(hours=8))
 MAX_POINTS = 10000
@@ -321,6 +322,7 @@ def view(store):
             'points_status': space['points_status'], 'fence_status': space['fence_status'],
             'campus': space['campus'], 'requirements': space['requirements'],
             'limits': check, 'venue_warnings': space['warnings'], 'raw': raw_fields(task),
+            'point_plan': point_selection.plan(store, task, space['cards']),
             'minimum_cards': task.get('raMinDislikes'), 'declared_cards': task.get('raDislikes')}
 
 

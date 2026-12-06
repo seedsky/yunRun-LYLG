@@ -1,6 +1,8 @@
 # 云运动 · 洛阳理工本地工作台
 
-**版本：2.0.0 · Windows 64 位 · 单账号在线、多账号记住密码**
+**版本：2.0.1 · Windows 64 位 · 单账号在线、多账号记住密码**
+
+2.0.1 增加按账号与打卡区域选择计划经过的点位，界面沿用 2.0 风格；修复单条异常记录中断历史拉取的问题，支持重复拉取去重与部分成功提示。操作见 [使用说明.md](使用说明.md)，更新内容见 [CHANGELOG.md](CHANGELOG.md)，实测与未验证范围见 [docs/POINTS_HISTORY_REVIEW.md](docs/POINTS_HISTORY_REVIEW.md)。
 
 在本机浏览器里完成登录、路线生成、手绘、预览、演练、执行和跑步记录查询。提供单文件 EXE，以及附完整源码、内置 Python 的免安装 ZIP；前端没有编译步骤。
 
@@ -12,8 +14,8 @@
 
 | 版本 | 如何启动 | 数据放在哪里 |
 |---|---|---|
-| `yunRun-LYLG-v2.0.0.exe` | 双击即可，不需要另装 Python | EXE 同级的 `云运动用户数据/` |
-| `yunRun-LYLG-v2.0.0-内置环境.zip` | 完整解压，打开 `启动入口/启动联网面板.bat` | 解压目录顶层的 `用户数据/` |
+| `yunRun-LYLG-v2.0.1.exe` | 双击即可，不需要另装 Python | EXE 同级的 `云运动用户数据/` |
+| `yunRun-LYLG-v2.0.1-内置环境.zip` | 完整解压，打开 `启动入口/启动联网面板.bat` | 解压目录顶层的 `用户数据/` |
 | GitHub 源码 | 安装依赖后运行 `python web.py` | 源码目录的 `data/` |
 
 GitHub 的 **Code → Download ZIP 是源码压缩包**，不包含内置 Python。不要把它与免安装发行包混淆。EXE 首次启动需要解压内置资源，稍等片刻；不需要管理员权限，也不要求安装手机驱动后才能使用普通功能。
@@ -85,7 +87,7 @@ GitHub 的 **Code → Download ZIP 是源码压缩包**，不包含内置 Python
 
 ## 独立工具与主题
 
-便携包双击 `启动入口/启动独立工具.bat`；EXE 运行 `yunRun-LYLG-v2.0.0.exe --mode offline`，或从面板左下角切换。独立工具不要求账号，不连接学校服务；路线生成、手绘、预览、保存、导入导出与本地演练仍保留。
+便携包双击 `启动入口/启动独立工具.bat`；EXE 运行 `yunRun-LYLG-v2.0.1.exe --mode offline`，或从面板左下角切换。独立工具不要求账号，不连接学校服务；路线生成、手绘、预览、保存、导入导出与本地演练仍保留。
 
 提供亮色、暗色、跟随 Windows 三种选择，记住手动选择。账号、主题及底层兼容参数均有中文说明；底层配置位于高级设置。
 
@@ -140,7 +142,7 @@ python -m venv .venv-build
 .\.venv-build\Scripts\python.exe -X utf8 build_exe.py
 ```
 
-产物为 `distribution/exe/yunRun-LYLG-v2.0.0.exe`，旁边有大小与 SHA-256 清单。保留控制台，符合关闭控制台即退出的设计。资源在 EXE 内，用户数据在 EXE 旁，不会写进临时解压目录；演练和抓包子进程复用同一程序入口。
+产物为 `distribution/exe/yunRun-LYLG-v2.0.1.exe`，旁边有大小与 SHA-256 清单。保留控制台，符合关闭控制台即退出的设计。资源在 EXE 内，用户数据在 EXE 旁，不会写进临时解压目录；演练和抓包子进程复用同一程序入口。
 
 构建采用明确资源清单，不收录本机凭据、CA、抓包文件或开发报告。PyInstaller 参数及资源路径机制见 [官方使用说明](https://pyinstaller.org/en/stable/usage.html) 与 [运行时路径说明](https://pyinstaller.org/en/stable/runtime-information.html)。
 

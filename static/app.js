@@ -4,6 +4,7 @@ import {RouteMap} from './map.js';
 import {renderLogs,renderResult,sections,fields} from './presentation.js';
 import {RecordsUI} from './records.js';
 import {drawingStats} from './drawing.js';
+import {PointPicker,selectedNumbers} from './points.js';
 
 const boot=window.__BOOT__;
 const S={data:null,preview:null,dirty:false,page:'work',filter:'all',busy:false,inputMode:'pace',forceLogin:false,job:{status:'idle'},capture:null};
@@ -14,6 +15,9 @@ const titles={work:['路线工作台','调整参数，查看路线，再开始�
 const active=()=>['starting','running','stopping'].includes(S.job.status);
 titles.records=['跑步记录','查看当前与历史跑步的时间、用时、成绩和服务器说明。'];
 const recordsUI=new RecordsUI(run);
+const pointPicker=new PointPicker($('point-picker'),(ids,revision)=>run($('point-picker'),async()=>{
+ await api('/api/points/select',{ids,revision});markDirty();await loadState();
+}));
 
 function setTheme(choice){
  document.documentElement.dataset.theme=choice==='system'?(media.matches?'dark':'light'):choice;
@@ -80,7 +84,11 @@ async function loadState(initial=false){
   if(p)renderPreview(p);
  }
  renderRules();fillSources();renderLibrary();renderJob(S.job);renderLogin();showPage(S.page);
- if(old&&S.preview&&JSON.stringify([old.rules.fields,old.rules.points,old.rules.fence,old.rules.selected_id])!==JSON.stringify([S.data.rules.fields,S.data.rules.points,S.data.rules.fence,S.data.rules.selected_id]))markDirty();
+ if(initial&&S.preview?.point_plan){
+  const plan=S.data.rules.point_plan;
+  if(JSON.stringify(S.preview.point_plan)!==JSON.stringify({revision:plan.revision,ids:plan.ids}))markDirty();
+ }
+ if(old&&S.preview&&JSON.stringify([old.rules.fields,old.rules.points,old.rules.fence,old.rules.selected_id,old.rules.point_plan])!==JSON.stringify([S.data.rules.fields,S.data.rules.points,S.data.rules.fence,S.data.rules.selected_id,S.data.rules.point_plan]))markDirty();
  if(!S.data.rules.tasks.length&&S.data.authenticated&&boot.mode==='online')notice('服务器当前没有可用任务。你仍可在独立工具中处理本地路线。');
  else if(boot.demo)notice('本地演示模式：使用模拟任务与本地演练，不连接学校服务，不上传记录。');
  else if(S.job.status==='interrupted')notice('上次任务已中断，不自动续跑。请先读取线上历史记录，核对最后确认的位置。');
@@ -263,6 +271,8 @@ function renderRules(){
  const current=r.tasks.find(t=>t.id===selected);
  if(current)stamp+=` · ${current.campus?current.campus+' · ':''}${current.name} · ${current.points} 点${current.fence?' / 有围栏':' / 未下发围栏'}`;
  $('rule-stamp').textContent=stamp;map.guide(r.points,r.fence,r.selected_id);
+ pointPicker.render(r.point_plan);map.setPointSelection(selectedNumbers(r.point_plan));
+ $('point-plan-note').textContent=r.point_plan?.items.length?`学校数量原值 ${r.declared_cards??'未提供'}，最低数量原值 ${r.minimum_cards??'未提供'}。请对照当前账号要求选择。`:'';
  const fields=[['km_min','里程下限','公里'],['km_max','里程上限','公里'],['pace_min','配速下限','分钟/公里'],['pace_max','配速上限','分钟/公里'],['cadence_min','步频下限','步/分'],['cadence_max','步频上限','步/分'],['start','每日开始时间',''],['end','每日结束时间',''],['max_minutes','单次时长上限','分钟'],['face','人脸核验开关',''],['batch','上传批次阈值','']];
  $('rules-grid').innerHTML=fields.map(([key,name,unit])=>{const v=r.fields[key];return `<div class="rule-cell"><small>${name}</small><strong>${escape(v.value??'未下发')} <small style="display:inline">${unit}</small></strong><span class="tag">${escape(v.source)}</span></div>`;}).join('');
  // 学校下发的要求原文与当前区域提示
@@ -414,7 +424,9 @@ async function importRoute(){const file=await pickFile();if(!file)return;const r
 async function pullHistory(){
  const result=await api('/api/history/pull',{limit:20});
  await loadState();
- toast(`已读取 ${result.count} 条历史路线，每条都标了来源学号。`);
+ const message=`新增 ${result.count} 条，已有 ${result.existing} 条，跳过 ${result.skipped} 条。`;
+ toast(message);
+ if(result.warnings.length)await modal('历史读取结果',`<p>${escape(message)}</p>${result.warnings.map(text=>`<p class="modal-description">${escape(text)}</p>`).join('')}`,'关闭');
 }
 $('import-route').onclick=()=>run($('import-route'),importRoute);$('library-import').onclick=()=>run($('library-import'),importRoute);
 $('fetch-history').onclick=()=>run($('fetch-history'),pullHistory);

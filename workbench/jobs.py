@@ -81,6 +81,9 @@ class Jobs:
             self.guard()
             if mode=='offline' and not dry: raise ValueError('独立工具只支持本地演练。')
             snapshot=self.routes.get(preview_id)
+            current_plan=rules.view(self.store)['point_plan']
+            if snapshot.get('point_plan') and snapshot['point_plan']!={k:current_plan[k] for k in ('revision','ids')}:
+                raise ValueError('账号或计划打卡点已变化，请重新生成或预览。')
             if not dry:
                 if not self.auth.authenticated: raise ValueError('请先完成登录。')
                 self.auth.refresh()  # 必须成功取得最新规则，不能回退缓存启动。

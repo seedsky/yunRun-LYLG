@@ -2,6 +2,7 @@
   font-family:LocalUI;
   src:local("Segoe UI");
 }
+.card-number.point-muted {color:var(--muted);border-color:var(--muted);background:var(--surface2);opacity:.55;}
 * {
   box-sizing:border-box;
 }
@@ -521,6 +522,89 @@ main {
 }
 .advanced-body>.checkbox {
   margin-bottom:14px;
+}
+.controls .point-picker {
+  min-width:0;
+  margin-bottom:17px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+}
+.point-picker>summary {
+  min-height:42px;
+  padding:10px 12px;
+  gap:8px;
+  background:var(--surface);
+}
+.point-picker>summary .icon {
+  width:16px;
+  height:16px;
+  color:var(--muted);
+}
+.point-picker-count {
+  margin-left:auto;
+  background:var(--tint);
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.point-picker>summary .chevron {
+  margin-left:0;
+}
+.point-picker[open]>summary {
+  background:var(--surface2);
+}
+.point-picker-content {
+  padding:0 11px 12px;
+  border-top:1px solid var(--border);
+  background:var(--surface2);
+}
+.point-picker-actions {
+  display:flex;
+  justify-content:flex-end;
+  gap:14px;
+  padding:10px 0;
+}
+.point-choices {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:3px;
+  max-height:252px;
+  overflow:auto;
+}
+.point-picker .point-choice {
+  min-height:36px;
+  margin:0;
+  padding:7px;
+  gap:8px;
+  border-radius:6px;
+  cursor:pointer;
+}
+.point-choice.is-selected {
+  background:var(--surface);
+}
+.point-choice:hover {
+  background:var(--tint);
+}
+.point-choice input {
+  margin:0;
+  flex:none;
+}
+.point-choice-name {
+  font-weight:500;
+  white-space:nowrap;
+}
+.point-choice-distance {
+  margin-left:auto;
+  color:var(--muted);
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+}
+.point-picker-hint {
+  margin-top:10px;
+}
+#point-plan-note {
+  margin-top:5px;
 }
 .control-actions .two-buttons {
   margin-top:9px;
@@ -2050,4 +2134,21 @@ option {
 [data-theme="dark"] .legend-fence {
   border-color:#a99cff;
   background:rgba(169,156,255,.20);
+}
+
+/* 窄窗口下让点位面板和路线表单保持在同一列。 */
+@media(max-width:560px) {
+  .workspace {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .controls {
+    min-width:0;
+    padding:16px;
+  }
+  .controls fieldset,.controls .advanced-body,.controls .control-actions {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .point-picker>summary {
+    gap:6px;
+  }
 }

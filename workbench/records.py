@@ -25,6 +25,42 @@ FIELDS=['id','recordStartTime','recordEndTime','endTime','recordMileage','recode
         'remake','remark','msg','warnContent','appealStatus','raName','raType']
 
 
+def term_list(client):
+    data=client.post_json('/run/listXnYearXqByStudentId','',raise_on_business_code=True).get('data')
+    if data is None:
+        return []
+    if not isinstance(data,list) or any(not isinstance(t,dict) or not isinstance(t.get('value'),(str,int)) for t in data):
+        raise ValueError('服务器学期列表格式无法识别，请对照官方 App 核对。')
+    return data
+
+
+def record_rows(client,table):
+    data=client.post_json('/run/crsReocordInfoList',json.dumps({'tableName':table}),raise_on_business_code=True).get('data')
+    if data is None:
+        return []
+    if not isinstance(data,dict):
+        raise ValueError('服务器跑步记录列表格式无法识别。')
+    months=data.get('rank')
+    if months is None:
+        return []
+    if not isinstance(months,list):
+        raise ValueError('服务器跑步记录列表格式无法识别。')
+    rows=[]
+    for month in months:
+        if not isinstance(month,dict):
+            raise ValueError('服务器月度跑步记录格式无法识别。')
+        entries=month.get('rankList')
+        if entries is None:
+            continue
+        if not isinstance(entries,list):
+            raise ValueError('服务器月度跑步记录格式无法识别。')
+        for row in entries:
+            if not isinstance(row,dict):
+                raise ValueError('服务器单条跑步记录格式无法识别。')
+            rows.append(row)
+    return rows
+
+
 class Records:
     def __init__(self,store,auth,demo=False):self.store,self.auth,self.demo=store,auth,demo
 
@@ -44,13 +80,10 @@ class Records:
         else:
             if not self.auth.authenticated:raise ValueError('请先登录再查询线上跑步记录。')
             client=self.auth.client()
-            terms=client.post_json('/run/listXnYearXqByStudentId','',raise_on_business_code=True).get('data') or []
+            terms=term_list(client)
             chosen=next((t for t in terms if str(t.get('value'))==str(term)),None) if term else (terms[0] if terms else None)
             if term and not chosen:raise ValueError('学期已失效，请重新读取。')
-            rows=[]
-            if chosen:
-                body=client.post_json('/run/crsReocordInfoList',json.dumps({'tableName':chosen['value']}),raise_on_business_code=True)
-                for month in (body.get('data') or {}).get('rank') or []:rows.extend(month.get('rankList') or [])
+            rows=record_rows(client,chosen['value']) if chosen else []
             result={'terms':[{'key':t.get('key','未命名学期'),'value':t.get('value','')} for t in terms],
                 'table':chosen.get('value','') if chosen else '',
                 'records':[self.summary(r,chosen.get('key',''),chosen.get('value','')) for r in rows]}

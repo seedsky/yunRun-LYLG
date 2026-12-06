@@ -1,4 +1,4 @@
-# 开发与交接文档（2.0.0）
+# 开发与交接文档（2.0.1）
 
 写给接手这个项目的下一个人或 AI。先读这份，再读 `AGENTS.md`（硬约束）、`docs/ARCHITECTURE.md`（模块地图）、`docs/DECISIONS.md`（已拍板的产品决策）。用户教程在根目录 `使用说明.md`。
 
@@ -26,6 +26,8 @@ workbench/
   jobs.py              快照校验、worker 子进程、进度、停止、进程族
   capture.py           手机 LAN 页、每机 CA、短时 mitmproxy
   records.py           线上跑步记录查询（只读）
+  history_import.py    历史逐条导入、异常提示和按账号去重
+  point_selection.py   按账号与任务保存点位计划，校验选择版本
   backup.py            备份白名单、导入预览与冲突处理
   server.py            HTTP 路由（主面板）
 static/                index.html / app.js / map.js / ui.js / style.css / vendor
@@ -168,6 +170,8 @@ runtime\python.exe -X utf8 web.py --demo --no-browser
 4. 打卡点数量/半径等字段（`raDislikes`、`raMinDislikes`、`cardRange`）的语义尚未跨校对完，代码按「有值就用，缺省不猜」处理。
 5. 地图底图依赖高德瓦片，断网只剩示意图；坐标固定 GCJ-02，不做 WGS84 转换。
 6. 单账号在线：切换账号会清掉上一个账号的本机规则与记录缓存（服务器记录不受影响）。
+
+2.0.1 增加了点位计划。`rules.venue` 仍返回学校完整点位，`Routes.geometry(planned=True)` 仅在本地生成期间注入所选点。最终快照保留完整学校点位和围栏，改选或换号后旧快照不可继续使用。完整改动与实测结果见 [POINTS_HISTORY_REVIEW.md](POINTS_HISTORY_REVIEW.md)。
 
 ---
 

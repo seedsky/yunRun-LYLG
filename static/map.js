@@ -76,6 +76,7 @@ export class RouteMap {
   this.paint();
  }
  guide(cards,fence,taskId){this.venue(fence,cards,taskId);}
+ setPointSelection(numbers){this.selectedNumbers=numbers===null?null:new Set(numbers);this.renderMarkers();}
  showRoute(enabled){
   this.showPreview=enabled;
   if(this.route&&this.map){enabled?this.route.addTo(this.map):this.route.remove();this.renderMarkers();}
@@ -91,7 +92,8 @@ export class RouteMap {
   if(!this.map)return this.paint();
   this.markers.clearLayers();
   this.cards.forEach(([x,y],index)=>{
-   const marker=L.marker([y,x],{icon:L.divIcon({className:'card-number',html:String(index+1),iconSize:[21,21],iconAnchor:[10,10]})});
+   const muted=this.selectedNumbers&&!this.selectedNumbers.has(index+1);
+   const marker=L.marker([y,x],{icon:L.divIcon({className:'card-number'+(muted?' point-muted':''),html:String(index+1),iconSize:[21,21],iconAnchor:[10,10]})});
    marker.bindTooltip(`打卡点 ${index+1}`);marker.on('click',()=>{if(this.drawMode)this.add([x,y]);});marker.addTo(this.markers);
   });
   if(this.current&&this.showPreview){
@@ -178,7 +180,11 @@ export class RouteMap {
    ctx.setLineDash([8,5]);draw(this.drawing,this.drawColor(),3);ctx.setLineDash([]);
    this.drawing.forEach(p=>{const [x,y]=point(p);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=this.drawColor();ctx.fill();});
   }
-  this.cards.forEach(p=>{const [x,y]=point(p);ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle=this.color();ctx.fill();});
+  this.cards.forEach((p,index)=>{
+   const [x,y]=point(p);ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);
+   ctx.globalAlpha=this.selectedNumbers&&!this.selectedNumbers.has(index+1) ? .4 : 1;
+   ctx.fillStyle=this.color();ctx.fill();ctx.globalAlpha=1;
+  });
  }
  // 导出当前场地+路线的示意图（不含底图，离线可用）。坐标按中心纬度等比投影，形状不拉伸。
  exportPng({title='当前场地',subtitle=''}={}){
@@ -224,10 +230,11 @@ export class RouteMap {
    dot(sx,sy,'#0ca56b','起');dot(ex,ey,'#ed9255','终');
   }
   cards.forEach((p,index)=>{
+   const pointColor=this.selectedNumbers&&!this.selectedNumbers.has(index+1)?muted:accent;
    const [x,y]=toPx(p);
    ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=dark?'#1b2b24':'#ffffff';ctx.fill();
-   ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle=accent;ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1),x,y+.5);
+   ctx.strokeStyle=pointColor;ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle=pointColor;ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1),x,y+.5);
   });
   // 比例尺：挑一个能放进 140 px 的整数米
   const candidates=[50,100,200,300,500,1000,2000];

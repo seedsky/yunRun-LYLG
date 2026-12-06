@@ -92,7 +92,7 @@ class Routes:
         return read_json(match['path']), match['name']
 
     @contextmanager
-    def geometry(self):
+    def geometry(self, planned=False):
         """旧几何模块使用全局常量；串行设置并恢复，防止两个页面串用任务点。
 
         几何只来自当前所选任务（rules.venue）：点位、围栏、要求同源。有任务但未
@@ -103,7 +103,13 @@ class Routes:
             space = rules.venue(self.store)
             if space['source'] == 'unselected':
                 raise ValueError('当前账号有多个打卡区域，请先在页面上选择一个再生成路线。')
-            taskgen.CARDS = [tuple(p) for p in space['cards']]
+            cards=space['cards']
+            if planned:
+                from .point_selection import plan
+                selection=plan(self.store,rules.selected(self.store) or {},cards)
+                chosen=set(selection['ids'])
+                cards=[item['point'] for item in selection['items'] if item['id'] in chosen]
+            taskgen.CARDS = [tuple(p) for p in cards]
             taskgen.FENCE = [tuple(p) for p in space['fence']]
             try:
                 yield space
@@ -169,7 +175,7 @@ class Routes:
         return task
 
     def generate(self, params):
-        with self.geometry() as space:
+        with self.geometry(planned=True) as space:
             km, pace, cadence = (float(params.get(k, default)) for k,default in [('km',2),('pace',5.5),('cadence',170)])
             if not all(math.isfinite(n) and n>0 for n in (km,pace,cadence)): raise ValueError('里程、配速和步频必须为有效正数。')
             issues=rules.validate(self.store, {'km':km,'pace':pace,'cadence':cadence,'duration':km*pace*60})
@@ -187,6 +193,8 @@ class Routes:
             if source=='synth':
                 if not space['cards']:
                     raise ValueError('当前任务没有下发打卡点，无法合成路线；可改用已有路线或手绘。')
+                if not taskgen.CARDS:
+                    raise ValueError('请至少选择一个计划经过的打卡点。')
                 for attempt in range(12 if not fixed_seed else 1):
                     try:
                         pts,total,_,order=taskgen.synth(km*1000,pace,cadence,seed+attempt,cards_min=len(taskgen.CARDS))
@@ -221,7 +229,7 @@ class Routes:
             outside=sum(1 for point in coordinates(task) if not taskgen.inside(point,taskgen.FENCE))
             if outside:
                 raise ValueError(f'路线有 {outside} 个点落在当前区域之外，已停止生成；请减小目标里程或换一条来源。')
-            return self._preview(task,dict(params,seed=seed),False)
+            return self._preview(task,dict(params,seed=seed),False,space)
 
     def preview(self, source_id=None, uploaded=None, params=None):
         with self.geometry():
@@ -234,11 +242,13 @@ class Routes:
                     raise ValueError(f'这条路线有 {outside} 个点落在当前区域之外，请换一条或先切换打卡区域。')
             return self._preview(task,dict(params,source_id=source_id or '',name=name),estimated)
 
-    def _preview(self, task, params, estimated):
+    def _preview(self, task, params, estimated, space=None):
         # 管理表 index 指向最终采样后的轨迹行，不能沿用打卡点的序号。
         pts=coordinates(task)
+        space=space if space is not None else rules.venue(self.store)
+        cards=space['cards']
         manage=[]
-        for card in taskgen.CARDS:
+        for card in cards:
             index=min(range(len(pts)),key=lambda n:taskgen.hav(pts[n],card))
             if taskgen.hav(pts[index],card)<=20:
                 manage.append({'point':f'{card[0]:.14f},{card[1]:.14f}','marked':'Y','index':index})
@@ -246,14 +256,16 @@ class Routes:
         task['data']['recodeDislikes']=len(manage)
         task.setdefault('metadata',{})['coordinate_system']='GCJ-02'
         # 快照连同生成时的场地与检查结果一起保存：切任务后这份预览仍显示它自己的围栏。
-        space=rules.venue(self.store)
-        venue={'cards':[list(p) for p in taskgen.CARDS],'fence':[list(p) for p in taskgen.FENCE],
+        venue={'cards':[list(p) for p in cards],'fence':[list(p) for p in space['fence']],
                'source':space['source'],'task_id':space['task_id'],'name':space['name'],
                'campus':space['campus'],'points_status':space['points_status'],
                'fence_status':space['fence_status']}
         preview_id=uuid.uuid4().hex
+        from .point_selection import plan
+        point_plan=plan(self.store,rules.selected(self.store) or {},cards)
         item={'id':preview_id,'task':task,'params':params,'task_id':rules.view(self.store)['selected_id'],
-              'reference_cards':list(taskgen.CARDS),'reference_fence':list(taskgen.FENCE),'venue':venue,
+              'point_plan':{k:point_plan[k] for k in ('revision','ids')},
+              'reference_cards':list(cards),'reference_fence':list(space['fence']),'venue':venue,
               'digest':digest(task),'created_at':datetime.now().isoformat(),'estimated':estimated}
         item['issues']=rules.validate(self.store,self.metrics(task))
         self.previews[preview_id]=item
@@ -273,6 +285,7 @@ class Routes:
             # 同一任务的检查范围可能被用户改过：以当前范围重算；换了任务则保留生成时的结论。
             issues=rules.validate(self.store,self.metrics(task));item['issues']=issues
         return {'id':item['id'],'digest':item['digest'],'task_id':item['task_id'],'metrics':self.metrics(task),
+            'point_plan':item.get('point_plan'),
             'coordinates':points,'paces':[float(p.get('speed') or 0) for p in d['pointsList']],
             'times':[int(p['runTime']) for p in d['pointsList']], 'params':item['params'],'estimated':item['estimated'],
             'issues':issues,'fence':fence,'cards':cards,'venue':venue}
